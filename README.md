@@ -51,6 +51,46 @@ The server **only accepts tokens with a maximum validity of 15 minutes**:
 
 ---
 
+## Submission API
+
+The Submission API publishes apps to Appning. Work happens on a draft called an **Edit**: open an Edit for a package, change its details, listings, images, APK and release information, validate it, then commit it.
+
+All requests use the JWT Bearer authentication described in [Authentication (JWT Bearer)](#authentication-jwt-bearer).
+
+Full reference: [`docs/appning/android-publisher/submission-api/`](./docs/appning/android-publisher/submission-api/README.md)
+
+### Flow
+
+1. `POST /androidpublisher/v3/applications/{packageName}/edits` opens an Edit and returns its `id` (the `editId`).
+2. Fill the Edit: app details, listings, release notes and countries, images and APK. These steps can run in any order.
+3. `POST .../edits/{editId}:validate` returns a report. Repeat until `readyToCommit` is `true`.
+4. `POST .../edits/{editId}:commit` submits the Edit.
+
+### Submission API endpoints
+
+In the table, `...` stands for `/androidpublisher/v3/applications/{packageName}/edits/{editId}`. Uploads use the `/upload/androidpublisher/v3/...` prefix.
+
+| Method | Endpoint | Description | Documentation |
+|---|---|---|---|
+| POST | `/androidpublisher/v3/applications/{packageName}/edits` | Open an Edit | [edits.md](./docs/appning/android-publisher/submission-api/edits.md) |
+| GET | `...` | Read an Edit | [edits.md](./docs/appning/android-publisher/submission-api/edits.md) |
+| POST | `...:validate` | Validate an Edit | [edits.md](./docs/appning/android-publisher/submission-api/edits.md) |
+| POST | `...:commit` | Submit an Edit | [edits.md](./docs/appning/android-publisher/submission-api/edits.md) |
+| GET, PATCH | `.../details` | Read or change app details | [details.md](./docs/appning/android-publisher/submission-api/details.md) |
+| GET | `.../listings` | List store listings | [listings.md](./docs/appning/android-publisher/submission-api/listings.md) |
+| GET, PATCH, DELETE | `.../listings/{language}` | Read, change or remove a listing | [listings.md](./docs/appning/android-publisher/submission-api/listings.md) |
+| GET, DELETE | `.../listings/{language}/{imageType}` | List or remove images | [images.md](./docs/appning/android-publisher/submission-api/images.md) |
+| DELETE | `.../listings/{language}/{imageType}/{imageId}` | Remove one image | [images.md](./docs/appning/android-publisher/submission-api/images.md) |
+| POST | `/upload/...listings/{language}/{imageType}` | Upload an image | [images.md](./docs/appning/android-publisher/submission-api/images.md) |
+| GET | `.../apks` | List APKs | [apks.md](./docs/appning/android-publisher/submission-api/apks.md) |
+| POST | `/upload/...apks` | Upload an APK | [apks.md](./docs/appning/android-publisher/submission-api/apks.md) |
+| GET | `.../tracks`, `.../tracks/{track}` | Read release information | [tracks.md](./docs/appning/android-publisher/submission-api/tracks.md) |
+| PATCH | `.../tracks/{track}` | Change release notes and countries | [tracks.md](./docs/appning/android-publisher/submission-api/tracks.md) |
+
+Errors, status codes and `reason` values: [errors.md](./docs/appning/android-publisher/submission-api/errors.md).
+
+---
+
 ## Available endpoints
 
 Below is a list of currently documented endpoints. Additional endpoints may exist depending on the services enabled for your account.
