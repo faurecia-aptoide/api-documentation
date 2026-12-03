@@ -556,16 +556,24 @@ After each change, `GET /edits/{editId}` or `:validate` shows what is still miss
 
 ### End-to-end example
 
+Set the variables once, then run the steps in order. The steps reuse `$API`, `$UP`, `$AUTH`, `$JSON` and `$EDIT`.
+
 ```bash
 API="$BASE_URL/androidpublisher/v3/applications/$PKG"
 UP="$BASE_URL/upload/androidpublisher/v3/applications/$PKG"
 AUTH=(-H "Authorization: Bearer $TOKEN")
 JSON=(-H "Content-Type: application/json")
+```
 
-# 1. Open an Edit
+**1. Open an Edit**
+
+```bash
 EDIT=$(curl -sS -X POST "$API/edits" "${AUTH[@]}" "${JSON[@]}" -d '{}' | jq -r .id)
+```
 
-# 2. App details
+**2. App details**
+
+```bash
 curl -sS -X PATCH "$API/edits/$EDIT/details" "${AUTH[@]}" "${JSON[@]}" -d '{
   "contactEmail": "support@example.com",
   "contactWebsite": "https://example.com",
@@ -574,29 +582,41 @@ curl -sS -X PATCH "$API/edits/$EDIT/details" "${AUTH[@]}" "${JSON[@]}" -d '{
   "developerName": "Acme Ltd",
   "privacyPolicyUrl": "https://example.com/privacy"
 }'
+```
 
-# 3. Listing text
+**3. Listing text**
+
+```bash
 curl -sS -X PATCH "$API/edits/$EDIT/listings/en-US" "${AUTH[@]}" "${JSON[@]}" -d '{
   "title": "My App",
   "shortDescription": "Short summary",
   "fullDescription": "Full description of the app."
 }'
+```
 
-# 4. Release notes and countries
+**4. Release notes and countries**
+
+```bash
 curl -sS -X PATCH "$API/edits/$EDIT/tracks/production" "${AUTH[@]}" "${JSON[@]}" -d '{
   "releases": [{
     "releaseNotes": [{ "language": "en-US", "text": "Bug fixes and performance improvements." }],
     "countryTargeting": { "countries": ["BR", "PT"], "includeRestOfWorld": false }
   }]
 }'
+```
 
-# 5. Images and APK
+**5. Images and APK**
+
+```bash
 curl -sS -X POST "$UP/edits/$EDIT/listings/en-US/icon?uploadType=media" "${AUTH[@]}" \
   -H 'Content-Type: image/png' --data-binary @icon.png
 curl -sS -X POST "$UP/edits/$EDIT/apks?uploadType=media" "${AUTH[@]}" \
   -H 'Content-Type: application/vnd.android.package-archive' --data-binary @app-release.apk
+```
 
-# 6. Validate, then commit
+**6. Validate, then commit**
+
+```bash
 curl -sS -X POST "$API/edits/$EDIT:validate" "${AUTH[@]}" | jq '{readyToCommit}'
 curl -sS -X POST "$API/edits/$EDIT:commit" "${AUTH[@]}"
 ```
