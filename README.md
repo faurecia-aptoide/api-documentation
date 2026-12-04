@@ -6,7 +6,7 @@ All endpoints are authenticated using **JWT Bearer tokens** signed locally with 
 
 ---
 
-## Authentication (JWT Bearer)
+## **Authentication (JWT Bearer)**
 
 ### Obtain API access credentials
 
@@ -485,7 +485,7 @@ Typical causes:
 
 ---
 
-## Submission API
+## **Submission API**
 
 The Submission API publishes apps to Appning. Work happens on a draft called an **Edit**: open an Edit for a package, change its details, listings, images, APK and release information, validate it, then commit it.
 
@@ -554,9 +554,9 @@ The middle steps can run in any order. Two points to keep in mind:
 
 After each change, `GET /edits/{editId}` or `:validate` shows what is still missing.
 
-### End-to-end example
+### End-to-end examples
 
-Set the variables once, then run the steps in order. The steps reuse `$API`, `$UP`, `$AUTH`, `$JSON` and `$EDIT`.
+Two complete runs: publishing a new app and updating an app that is already published. Both use the same variables. Set them once.
 
 ```bash
 API="$BASE_URL/androidpublisher/v3/applications/$PKG"
@@ -564,6 +564,10 @@ UP="$BASE_URL/upload/androidpublisher/v3/applications/$PKG"
 AUTH=(-H "Authorization: Bearer $TOKEN")
 JSON=(-H "Content-Type: application/json")
 ```
+
+#### Publish a new app
+
+Use this when the package has no approved app yet. The Edit starts empty, so you fill in every part.
 
 **1. Open an Edit**
 
@@ -599,7 +603,7 @@ curl -sS -X PATCH "$API/edits/$EDIT/listings/en-US" "${AUTH[@]}" "${JSON[@]}" -d
 ```bash
 curl -sS -X PATCH "$API/edits/$EDIT/tracks/production" "${AUTH[@]}" "${JSON[@]}" -d '{
   "releases": [{
-    "releaseNotes": [{ "language": "en-US", "text": "Bug fixes and performance improvements." }],
+    "releaseNotes": [{ "language": "en-US", "text": "First release." }],
     "countryTargeting": { "countries": ["BR", "PT"], "includeRestOfWorld": false }
   }]
 }'
@@ -612,6 +616,59 @@ curl -sS -X POST "$UP/edits/$EDIT/listings/en-US/icon?uploadType=media" "${AUTH[
   -H 'Content-Type: image/png' --data-binary @icon.png
 curl -sS -X POST "$UP/edits/$EDIT/apks?uploadType=media" "${AUTH[@]}" \
   -H 'Content-Type: application/vnd.android.package-archive' --data-binary @app-release.apk
+```
+
+**6. Validate, then commit**
+
+`:validate` lists anything still missing. Fix it and validate again until `readyToCommit` is `true`.
+
+```bash
+curl -sS -X POST "$API/edits/$EDIT:validate" "${AUTH[@]}" | jq '{readyToCommit}'
+curl -sS -X POST "$API/edits/$EDIT:commit" "${AUTH[@]}"
+```
+
+#### Update an existing app
+
+Use this when the package already has an approved app. The new Edit starts with the data of its last approved version, so you send only what changes. This example publishes a new version and changes the full description.
+
+**1. Open an Edit**
+
+```bash
+EDIT=$(curl -sS -X POST "$API/edits" "${AUTH[@]}" "${JSON[@]}" -d '{}' | jq -r .id)
+```
+
+**2. Check what the Edit already contains**
+
+```bash
+curl -sS "$API/edits/$EDIT" "${AUTH[@]}"
+curl -sS "$API/edits/$EDIT/listings" "${AUTH[@]}"
+```
+
+**3. Upload the new APK**
+
+The `versionCode` must be new. Uploading a `versionCode` that already exists returns `apkVersionCodeAlreadyExists`.
+
+```bash
+curl -sS -X POST "$UP/edits/$EDIT/apks?uploadType=media" "${AUTH[@]}" \
+  -H 'Content-Type: application/vnd.android.package-archive' --data-binary @app-release.apk
+```
+
+**4. Write the release notes of the new version**
+
+```bash
+curl -sS -X PATCH "$API/edits/$EDIT/tracks/production" "${AUTH[@]}" "${JSON[@]}" -d '{
+  "releases": [{
+    "releaseNotes": [{ "language": "en-US", "text": "Bug fixes and performance improvements." }]
+  }]
+}'
+```
+
+**5. Change only the fields that differ**
+
+```bash
+curl -sS -X PATCH "$API/edits/$EDIT/listings/en-US" "${AUTH[@]}" "${JSON[@]}" -d '{
+  "fullDescription": "Updated description of the app."
+}'
 ```
 
 **6. Validate, then commit**
