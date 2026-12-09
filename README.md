@@ -51,7 +51,7 @@ The server **only accepts tokens with a maximum validity of 15 minutes**:
 
 ---
 
-## Available endpoints
+### Available endpoints
 
 Below is a list of currently documented endpoints. Additional endpoints may exist depending on the services enabled for your account.
 
@@ -61,7 +61,7 @@ Below is a list of currently documented endpoints. Additional endpoints may exis
 
 ---
 
-## Endpoint example (Bash)
+### Endpoint example (Bash)
 
 The following script loads `serviceAccount.json`, generates a JWT, and calls the endpoint with `curl`. Use it to quickly test the API from your local machine.
 
@@ -272,9 +272,9 @@ echo "✅ Done"
 
 ---
 
-## Responses
+### Responses
 
-### 200 OK
+#### 200 OK
 
 Request processed successfully.
 
@@ -339,7 +339,7 @@ Request processed successfully.
 ]
 ```
 
-### 400 Bad Request
+#### 400 Bad Request
 
 Invalid payload / validation failure.
 
@@ -369,7 +369,7 @@ Typical causes:
 - invalid types/formats
 - business rules not met
 
-### 401 Unauthorized
+#### 401 Unauthorized
 
 Authentication failure / invalid token.
 
@@ -402,7 +402,7 @@ Typical causes:
 - `iss` not equal to `clientId`
 - `sub` not equal to `clientId`
 
-### 403 Forbidden
+#### 403 Forbidden
 
 Token is valid, but the caller lacks permission to perform this operation.
 
@@ -427,7 +427,7 @@ Typical causes:
 - the client identified by `iss/sub` is not authorized for this endpoint
 - the endpoint requires a different access level
 
-### 404 Not Found
+#### 404 Not Found
 
 The resource was not found
 
@@ -453,7 +453,7 @@ Typical causes:
 
 ---
 
-## Troubleshooting
+### Troubleshooting
 
 - **400**
   - validate the request body against the endpoint’s expected schema
