@@ -8,9 +8,6 @@ All endpoints are authenticated using **JWT Bearer tokens** signed locally with 
 
 ## **Authentication (JWT Bearer)**
 
-<details>
-<summary><strong>Show details</strong></summary>
-
 ### Obtain API access credentials
 
 To obtain API access credentials, go to the Developer Portal:
@@ -51,8 +48,6 @@ The server **only accepts tokens with a maximum validity of 15 minutes**:
   - **`exp - iat <= 900`** seconds (15 minutes)
 
 > A clock skew tolerance of ~60 seconds on the server is recommended to account for time differences between machines.
-
-</details>
 
 ---
 
@@ -479,9 +474,6 @@ Typical causes:
 ---
 
 ## **Submission API**
-
-<details>
-<summary><strong>Show details</strong></summary>
 
 The Submission API publishes apps to Appning. Work happens on a draft called an **Edit**: open an Edit for a package, change its details, listings, images, APK and release information, validate it, then commit it.
 
@@ -1151,5 +1143,3 @@ The only exception is [`:commit`](#post-applicationspackagenameeditseditidcommit
 | `apk...`, `bundleNotSupported` | APK upload errors, see [APKs](#apks) |
 
 Field-level reasons (`titleTooLong`, `ageRatingNotValid`, `invalidCountryCode`, ...) are listed with each endpoint: [App details](#app-details), [Listings](#listings), [Tracks](#tracks).
-
-</details>
