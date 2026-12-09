@@ -8,6 +8,9 @@ All endpoints are authenticated using **JWT Bearer tokens** signed locally with 
 
 ## **Authentication (JWT Bearer)**
 
+<details>
+<summary><strong>Show details</strong></summary>
+
 ### Obtain API access credentials
 
 To obtain API access credentials, go to the Developer Portal:
@@ -49,6 +52,8 @@ The server **only accepts tokens with a maximum validity of 15 minutes**:
 
 > A clock skew tolerance of ~60 seconds on the server is recommended to account for time differences between machines.
 
+</details>
+
 ---
 
 ## Available endpoints
@@ -74,13 +79,11 @@ sh test-endpoint.sh ./serviceAccount-<kid>.json com.your.package
 **Requirements:** `jq`, `openssl`, `curl`
 
 <details>
-<summary>View script - <a href="./test-endpoint.sh">test-endpoint.sh</a></summary>
+<summary>View script - <a href="https://github.com/faurecia-aptoide/api-documentation/blob/main/test-endpoint.sh">test-endpoint.sh</a></summary>
 
 ```bash
-#!/usr/bin/env bash
 set -euo pipefail
 
-# --- Usage / argument validation ---
 usage() {
   cat >&2 <<'EOF'
 Usage:
@@ -92,7 +95,6 @@ EOF
   exit 2
 }
 
-# Accept only the correct/complete arguments: exactly 2
 if [[ "${1:-}" == "-h" || "${1:-}" == "--help" ]]; then
   usage
 fi
@@ -105,28 +107,23 @@ fi
 SERVICE_ACCOUNT="$1"
 PACKAGE_NAME="$2"
 
-# Validate service account file
 if [[ ! -f "$SERVICE_ACCOUNT" ]]; then
   echo "❌ Error: service account file not found: $SERVICE_ACCOUNT" >&2
   exit 2
 fi
 
-# Validate package name (basic Android package pattern)
 if ! [[ "$PACKAGE_NAME" =~ ^[A-Za-z0-9_]+(\.[A-Za-z0-9_]+)+$ ]]; then
   echo "❌ Error: invalid PACKAGE_NAME: $PACKAGE_NAME" >&2
   echo "   Expected something like: com.example.app" >&2
   exit 2
 fi
 
-# --- Config ---
 BASE_URL="https://product.faa.faurecia-aptoide.com/api/8.20240517"
 ENDPOINT="${BASE_URL}/androidpublisher/v3/applications/${PACKAGE_NAME}/oneTimeProducts:batchUpdate"
 
-# --- Helpers ---
 b64url() { openssl base64 -A | tr '+/' '-_' | tr -d '='; }
 
 redact() {
-  # Redact tokens from curl output and errors
   sed -E \
     -e 's/([Aa]uthorization: Bearer) .*/\1 [REDACTED]/' \
     -e 's/(Bearer )[A-Za-z0-9._-]+/\1[REDACTED]/g'
@@ -137,7 +134,6 @@ need jq
 need openssl
 need curl
 
-# Validate JSON structure and required keys
 if ! jq -e . "$SERVICE_ACCOUNT" >/dev/null 2>&1; then
   echo "❌ Error: SERVICE_ACCOUNT is not valid JSON: $SERVICE_ACCOUNT" >&2
   exit 2
@@ -156,7 +152,6 @@ echo "PACKAGE_NAME:  ${PACKAGE_NAME}"
 echo "ENDPOINT:      ${ENDPOINT}"
 echo
 
-# --- 1) Generate JWT (RS256) ---
 KID="$(jq -r '.kid' "$SERVICE_ACCOUNT")"
 CLIENT_ID="$(jq -r '.clientId' "$SERVICE_ACCOUNT")"
 PRIV_KEY_PEM="$(jq -r '.privateKeyPem' "$SERVICE_ACCOUNT")"
@@ -196,7 +191,6 @@ echo "exp: ${EXP}"
 echo "(Bearer token redacted in curl logs)"
 echo
 
-# --- 2) Build request body (JSON) ---
 PRODUCT_ID="coin_pack_etc_$(date +%s)"
 
 REQUEST_BODY="$(jq -cn --arg packageName "$PACKAGE_NAME" --arg productId "$PRODUCT_ID" '
@@ -254,7 +248,6 @@ echo "$REQUEST_BODY" | jq .
 echo "-----------------------------"
 echo
 
-# --- 3) Call endpoint (terminal logs only, no files) ---
 echo "=== Response ==="
 
 exec 3>&1
@@ -486,6 +479,9 @@ Typical causes:
 ---
 
 ## **Submission API**
+
+<details>
+<summary><strong>Show details</strong></summary>
 
 The Submission API publishes apps to Appning. Work happens on a draft called an **Edit**: open an Edit for a package, change its details, listings, images, APK and release information, validate it, then commit it.
 
@@ -1155,3 +1151,5 @@ The only exception is [`:commit`](#post-applicationspackagenameeditseditidcommit
 | `apk...`, `bundleNotSupported` | APK upload errors, see [APKs](#apks) |
 
 Field-level reasons (`titleTooLong`, `ageRatingNotValid`, `invalidCountryCode`, ...) are listed with each endpoint: [App details](#app-details), [Listings](#listings), [Tracks](#tracks).
+
+</details>
