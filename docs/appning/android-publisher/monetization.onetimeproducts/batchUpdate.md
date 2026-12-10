@@ -21,6 +21,8 @@ Creates or updates one or more one-time products.
 ## Path parameters
 
 - `packageName` (`string`, required): parent app package name. Must match the `packageName` field in all `OneTimeProduct` resources sent in the request.
+  - A package that no account owns is a `404`.
+  - **(Appning)** This service checks only that the package exists. It does not compare it with the items' `packageName`, so your client must send the same package in the URL and in every item. Each item's `packageName` decides which account's one-time product is written: an unknown package is a `400`, and a package your account does not own is a `403`.
 
 ## Request body
 
@@ -176,8 +178,10 @@ Errors on this surface use the Google envelope:
 | HTTP | `reason` | When |
 |---|---|---|
 | 400 | `required` | one or more required fields are absent |
-| 400 | `badRequest` | one or more fields carry an invalid value, including an unknown field name |
+| 400 | `badRequest` | one or more fields carry an invalid value, including an unknown field name or an item `packageName` that no account owns |
 | 401 | — | the JWT is absent, malformed, expired, or exceeds the 15-minute validity policy |
+| 403 | `accessNotConfigured` | an item's `packageName` belongs to another account **(Appning)** |
+| 404 | `notFound` | the URL `packageName` is not a package any account owns, or an item's `productId` does not exist and `allowMissing` is `false` |
 | 429 | — | too many requests; retry after a pause |
 
 ### Missing fields are reported before invalid ones
