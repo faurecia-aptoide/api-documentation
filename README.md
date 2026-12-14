@@ -520,6 +520,8 @@ A request with an `editId` that does not exist, or that belongs to another store
 
 **Track.** There is one track, `production`, with one release. Release notes and distribution countries are written on the track, not on the listing.
 
+**Monetization type.** `FREE` or `PAID`. Every Edit needs one, test apps included, and the Edit cannot be committed until it is set. The first submission of a package defines its type and no later version changes it, so an Edit on a package that already has a version starts with that type and needs no call.
+
 ### Flow
 
 ```
@@ -531,14 +533,16 @@ POST   /upload/.../listings/{language}/icon     icon
 POST   /upload/.../listings/{language}/featureGraphic
 POST   /upload/.../listings/{language}/screenshot   repeat for each screenshot
 POST   /upload/.../edits/{editId}/apks?uploadType=media   APK
+PATCH  /edits/{editId}/monetization             FREE or PAID, new package only, after the APK
 POST   /edits/{editId}:validate                 report; repeat until readyToCommit is true
 POST   /edits/{editId}:commit                   submit
 ```
 
-The middle steps can run in any order. Two points to keep in mind:
+The middle steps can run in any order, except that the monetization type comes after the last APK upload. Three points to keep in mind:
 
 1. Release notes do not go on the listing. `PATCH /listings/{language}` with `releaseNotes` returns `400` with reason `releaseNotesNotSupported`. Write them with `PATCH /tracks/production`. A language needs both its listing fields and its release note to be complete.
 2. The app details need six values: `contactEmail`, `contactWebsite`, `category`, `ageRating`, `developerName` and `privacyPolicyUrl`.
+3. A new package needs a monetization type, and every APK upload removes it. Upload the APK first, then set the type. See [Monetization](#monetization).
 
 After each change, `GET /edits/{editId}` or `:validate` shows what is still missing.
 
@@ -606,7 +610,15 @@ curl -sS -X POST "$UP/edits/$EDIT/apks?uploadType=media" "${AUTH[@]}" \
   -H 'Content-Type: application/vnd.android.package-archive' --data-binary @app-release.apk
 ```
 
-**6. Validate, then commit**
+**6. Monetization type**
+
+Set it after the APK. A later APK upload removes it, so set it again after the last upload.
+
+```bash
+curl -sS -X PATCH "$API/edits/$EDIT/monetization" "${AUTH[@]}" "${JSON[@]}" -d '{ "type": "FREE" }'
+```
+
+**7. Validate, then commit**
 
 `:validate` lists anything still missing. Fix it and validate again until `readyToCommit` is `true`.
 
@@ -634,7 +646,7 @@ curl -sS "$API/edits/$EDIT/listings" "${AUTH[@]}"
 
 **3. Upload the new APK**
 
-The `versionCode` must be new. Uploading a `versionCode` that already exists returns `apkVersionCodeAlreadyExists`.
+The `versionCode` must be new. Uploading a `versionCode` that already exists returns `apkVersionCodeAlreadyExists`. The monetization type of the app does not change: the Edit already carries it, and `PATCH .../monetization` is refused with `monetizationTypeLocked`.
 
 ```bash
 curl -sS -X POST "$UP/edits/$EDIT/apks?uploadType=media" "${AUTH[@]}" \
@@ -686,6 +698,7 @@ In the table, `...` stands for `/androidpublisher/v3/applications/{packageName}/
 | POST | `/upload/...apks` | Upload an APK | [APKs](#apks) |
 | GET | `.../tracks`, `.../tracks/{track}` | Read release information | [Tracks](#tracks) |
 | PATCH | `.../tracks/{track}` | Change release notes and countries | [Tracks](#tracks) |
+| GET, PATCH | `.../monetization` | Read or set the monetization type | [Monetization](#monetization) |
 
 Errors, status codes and `reason` values: [Errors](#errors).
 
@@ -1091,6 +1104,42 @@ curl -sS -X PATCH "$API/edits/$EDIT/tracks/production" \
 
 Errors: see [Errors](#errors).
 
+### Monetization
+
+The monetization type says whether the app is free or paid: `{ "type": "FREE" }` or `{ "type": "PAID" }`. The price is not set here.
+
+The first submission of a package defines its type, and no later version changes it. A package already has a type when it has any version that is not removed: published, pending review, rejected or a test version.
+
+#### `GET .../monetization`
+
+Returns the type of the Edit. An Edit on a package that already has a type starts with it, so nothing needs to be set. For a new package the answer is `{}` until a type is chosen.
+
+```json
+{ "type": "FREE" }
+```
+
+#### `PATCH .../monetization`
+
+Body: `{ "type": "FREE" }`, `{ "type": "PAID" }` or `{ "type": null }`. It is a JSON merge patch. `200` returns the stored value.
+
+| Case | Answer |
+|---|---|
+| The package already has a type and the body has a `type` (`FREE`, `PAID`, the current value or `null`) | `400`, reason `monetizationTypeLocked`. Nothing is written |
+| New package, `FREE` or `PAID`, and no APK is uploaded yet | `400`, reason `apkNotUploaded` |
+| New package, `FREE` or `PAID`, after an APK upload | `200` |
+| New package, `null` | `200`. Clears the type and needs no APK. The Edit cannot be committed until a type is set again |
+| Any other value, or a value that is not a string | `400`, reason `monetizationTypeNotValid` |
+
+These errors carry `location: /type`.
+
+Behavior:
+
+- On a new package, every successful APK upload removes the type. Set it again after the last upload. On a package that already has a type, an upload leaves it alone.
+- Two Edits of one new package can both choose a type. The first one to be committed defines it. `:commit` of the other answers `400` with reason `monetizationTypeLocked`, submits nothing and leaves the Edit open.
+- Changing a published app from paid to free is not done through this API.
+
+Errors: see [Errors](#errors).
+
 ### Errors
 
 Authentication errors and token rules are in [`Authentication (JWT Bearer)`](#authentication-jwt-bearer) and [Troubleshooting](#troubleshooting).
@@ -1141,5 +1190,6 @@ The only exception is [`:commit`](#post-applicationspackagenameeditseditidcommit
 | `imageMissing`, `imageTypeInvalid`, `imageTooLarge`, `imageDimensionsInvalid`, `imageTypeNotSupported` | Image upload errors, see [Images](#images) |
 | `iconNotPerLanguage`, `featureGraphicNotPerLanguage` | Icon or feature graphic sent to a language that is not the default |
 | `apk...`, `bundleNotSupported` | APK upload errors, see [APKs](#apks) |
+| `apkNotUploaded`, `monetizationTypeNotValid`, `monetizationTypeLocked` | Monetization errors, see [Monetization](#monetization). `monetizationTypeLocked` can also come from `:commit` |
 
-Field-level reasons (`titleTooLong`, `ageRatingNotValid`, `invalidCountryCode`, ...) are listed with each endpoint: [App details](#app-details), [Listings](#listings), [Tracks](#tracks).
+Field-level reasons (`titleTooLong`, `ageRatingNotValid`, `invalidCountryCode`, ...) are listed with each endpoint: [App details](#app-details), [Listings](#listings), [Tracks](#tracks), [Monetization](#monetization).
