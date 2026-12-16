@@ -482,7 +482,7 @@ All requests use the JWT Bearer authentication described in [Authentication (JWT
 ### Base URL
 
 ```
-https://product.faa.faurecia-aptoide.com/api/8.20240517
+https://ws-console.faa.faurecia-aptoide.com/api
 ```
 
 Normal requests use `{BASE_URL}/androidpublisher/v3/applications/{packageName}/edits...`.
@@ -491,7 +491,7 @@ Uploads (APK and images) use `{BASE_URL}/upload/androidpublisher/v3/applications
 The examples in this document assume:
 
 ```bash
-BASE_URL="https://product.faa.faurecia-aptoide.com/api/8.20240517"
+BASE_URL="https://ws-console.faa.faurecia-aptoide.com/api"
 PKG="com.example.app"
 TOKEN="<JWT generated as described in Authentication (JWT Bearer)>"
 ```
